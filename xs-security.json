@@ -1,0 +1,7 @@
+{
+  "xsappname": "iam-app",
+  "tenant-mode": "dedicated",
+  "description": "IAM App Security",
+  "scopes": [],
+  "role-templates": []
+}

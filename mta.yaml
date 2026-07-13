@@ -1,0 +1,75 @@
+_schema-version: "3.3.0"
+ID: iam-app
+description: IAM User & Group Management Application
+version: 1.0.0
+
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - npm install
+        - npx cds build --production
+        - npm install --prefix app
+        - npm run build --prefix app
+
+
+modules:
+
+  - name: iam-app-db
+    type: hdb
+    path: gen/db
+    requires:
+      - name: iam-hdi-container
+    parameters:
+      buildpack: nodejs_buildpack
+      memory: 96M          
+      disk-quota: 256M
+
+  - name: iam-app-srv
+    type: nodejs
+    path: gen/srv
+    requires:
+      - name: iam-hdi-container
+      - name: iam-destination-svc
+      - name: iam-xsuaa-svc        
+    provides:
+      - name: srv-api
+        properties:
+          url: ${default-url}
+    parameters:
+      buildpack: nodejs_buildpack
+      memory: 96M
+      disk-quota: 512M
+
+  - name: iam-app-approuter
+    type: nodejs
+    path: approuter
+    requires:
+      - name: iam-xsuaa-svc         
+      - name: srv-api
+        group: destinations
+        properties:
+          name: srv-api
+          url: ~{url}
+          forwardAuthToken: true
+    parameters:
+      buildpack: nodejs_buildpack
+      memory: 96M
+      disk-quota: 256M
+
+resources:
+
+  - name: iam-hdi-container
+    type: org.cloudfoundry.existing-service
+    parameters:
+      service-name: iam-db
+
+  - name: iam-destination-svc
+    type: org.cloudfoundry.existing-service
+    parameters:
+      service-name: iam-destination
+
+  - name: iam-xsuaa-svc              
+    type: org.cloudfoundry.existing-service
+    parameters:
+      service-name: iam-xsuaa        
